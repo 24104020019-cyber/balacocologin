@@ -1,0 +1,31 @@
+"use client";
+import { useMemo, useState } from "react";
+import { PencilLine, Lightbulb, CheckCircle2, RotateCcw, BookOpenCheck, ChevronDown } from "lucide-react";
+import { practiceTasks } from "@/lib/data";
+import { savePracticeScore } from "@/lib/progress";
+const digits = (value: number) => String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+const normalizeArabic = (value: string) => value.normalize("NFD").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/\s+/g, " ").trim().toLowerCase();
+
+export default function RuangBelajarPage() {
+  const [taskId, setTaskId] = useState(practiceTasks[0].id);
+  const [topic, setTopic] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [reason, setReason] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [score, setScore] = useState(0);
+  const task = useMemo(() => practiceTasks.find((item) => item.id === taskId) ?? practiceTasks[0], [taskId]);
+  const topicOptions = Array.from(new Set(practiceTasks.map((item) => item.topic)));
+  const evidenceCorrect = task.evidence.some((item) => normalizeArabic(evidence).includes(normalizeArabic(item)));
+  const reasonCorrect = task.keywords.some((word) => normalizeArabic(reason).includes(normalizeArabic(word)));
+  const topicCorrect = topic === task.topic;
+  const submit = () => { const total = (topicCorrect ? 40 : 0) + (evidenceCorrect ? 30 : 0) + (reasonCorrect ? 30 : 0); setScore(total); setSubmitted(true); savePracticeScore(total, taskId); };
+  const reset = () => { setTopic(""); setEvidence(""); setReason(""); setSubmitted(false); setScore(0); };
+  const changeTask = (id: string) => { setTaskId(id); reset(); };
+  return <div className="container page-container arabic-page" dir="rtl" lang="ar">
+    <div className="page-heading"><div><span className="eyebrow">التَّطْبِيقُ وَالتَّحْلِيلُ الْمُسْتَقِلُّ</span><h1>مَسَاحَةُ التَّطْبِيقِ</h1><p>اخْتَبِرْ قُدْرَتَكَ عَلَى قِرَاءَةِ النَّصِّ وَاكْتِشَافِ الْأُسْلُوبِ وَتَعْلِيلِ الْأَثَرِ الْبَلَاغِيِّ.</p></div><div className="heading-stat"><PencilLine size={20}/><span><b>{digits(practiceTasks.length)}</b><small>تَدْرِيبَاتٍ تَطْبِيقِيَّةٍ</small></span></div></div>
+    <div className="practice-task-picker"><label htmlFor="task-select">اخْتَرْ نَصًّا لِلتَّحْلِيلِ</label><div><select id="task-select" value={taskId} onChange={(e) => changeTask(e.target.value)}>{practiceTasks.map((item, index) => <option key={item.id} value={item.id}>التَّدْرِيبُ {digits(index + 1)} — {item.topic}</option>)}</select><ChevronDown size={16}/></div></div>
+    <div className="practice-layout"><section className="practice-main"><div className="practice-step"><span>التَّدْرِيبُ {digits(practiceTasks.findIndex((item) => item.id === taskId) + 1)}</span><span className="tag-pill">{task.topic}</span></div><h2>{task.prompt}</h2><div className="practice-verse"><span className="eyebrow">النَّصُّ الْعَرَبِيُّ</span><p className="arabic" dir="rtl" lang="ar">{task.arabic}</p><small>{task.source}</small></div>
+      {!submitted ? <div className="practice-form"><label className="form-label" htmlFor="topic">١. حَدِّدِ الْبَابَ الْبَلَاغِيَّ</label><select id="topic" value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">اِخْتَرِ الْبَابَ الْمُنَاسِبَ...</option>{topicOptions.map((item) => <option key={item}>{item}</option>)}</select><label className="form-label" htmlFor="evidence">٢. اكْتُبِ الْقَرِينَةَ مِنَ النَّصِّ</label><input id="evidence" value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="اُكْتُبْ لَفْظًا أَوْ تَرْكِيبًا مِنَ النَّصِّ..." dir="rtl"/><label className="form-label" htmlFor="reason">٣. عَلِّلِ الْإِجَابَةَ وَبَيِّنِ الْأَثَرَ الْمَعْنَوِيَّ</label><textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={5} placeholder="اُكْتُبْ تَحْلِيلَكَ بِاللُّغَةِ الْعَرَبِيَّةِ..." dir="rtl"/><button className="button button-primary" disabled={!topic || !evidence.trim() || !reason.trim()} onClick={submit}>إِرْسَالُ الْإِجَابَةِ <CheckCircle2 size={17}/></button></div> : <div className="practice-result"><div className="practice-score"><span>دَرَجَةُ التَّدْرِيبِ</span><strong>{digits(score)}<small>/١٠٠</small></strong><p>{score >= 80 ? "أَحْسَنْتَ! تَحْلِيلُكَ مُوَفَّقٌ." : score >= 50 ? "إِجَابَتُكَ جَيِّدَةٌ، وَتَحْتَاجُ إِلَى مَزِيدٍ مِنَ التَّدْقِيقِ." : "رَاجِعِ الْقَاعِدَةَ وَاقْرَأِ الْإِجَابَةَ النَّمُوذَجِيَّةَ."}</p></div><div className="rubric-breakdown"><b>تَفْصِيلُ الدَّرَجَةِ</b><p>تَحْدِيدُ الْبَابِ: <strong>{digits(topicCorrect ? 40 : 0)} / ٤٠</strong></p><p>تَحْدِيدُ الشَّاهِدِ: <strong>{digits(evidenceCorrect ? 30 : 0)} / ٣٠</strong></p><p>التَّعْلِيلُ: <strong>{digits(reasonCorrect ? 30 : 0)} / ٣٠</strong></p></div><div className="answer-key"><span className="eyebrow">الْإِجَابَةُ النَّمُوذَجِيَّةُ</span><p>{task.expected}</p></div><button className="button button-soft" onClick={reset}><RotateCcw size={16}/> إِعَادَةُ التَّدْرِيبِ</button></div>}</section>
+      <aside className="practice-aside"><div className="hint-card"><div className="hint-icon"><Lightbulb size={20}/></div><h3>خُطُوَاتُ التَّحْلِيلِ</h3><ol><li>اقْرَأِ النَّصَّ قِرَاءَةً مُتَأَنِّيَةً.</li><li>حَدِّدِ الْكَلِمَةَ أَوِ التَّرْكِيبَ الَّذِي يَدُلُّ عَلَى الْأُسْلُوبِ.</li><li>ارْبِطِ الشَّاهِدَ بِالْقَاعِدَةِ الْبَلَاغِيَّةِ.</li><li>اشْرَحِ الْمَعْنَى وَأَثَرَهُ فِي السِّيَاقِ.</li></ol></div><div className="hint-card soft-hint"><h3>مِعْيَارُ التَّقْيِيمِ</h3><div className="rubric-line"><span>تَحْدِيدُ الْبَابِ</span><b>٤٠ دَرَجَةً</b></div><div className="rubric-line"><span>تَحْدِيدُ الشَّاهِدِ</span><b>٣٠ دَرَجَةً</b></div><div className="rubric-line"><span>التَّعْلِيلُ وَالْأَثَرُ</span><b>٣٠ دَرَجَةً</b></div><small>التَّقْيِيمُ الْآلِيُّ فِي هَذِهِ النُّسْخَةِ تَقْيِيمٌ تَكْوِينِيٌّ مُبَسَّطٌ يَعْتَمِدُ عَلَى الْمُطَابَقَةِ وَالْكَلِمَاتِ الْمِفْتَاحِيَّةِ، وَلَا يُغْنِي عَنْ تَقْيِيمِ الْمُعَلِّمِ لِعُمْقِ التَّحْلِيلِ.</small></div><div className="hint-card"><BookOpenCheck size={19}/><h3>تَعَلُّمٌ مُتَدَرِّجٌ</h3><p>يُمْكِنُكَ الِانْتِقَالُ بَيْنَ التَّدْرِيبَاتِ وَإِعَادَةُ الْمُحَاوَلَةِ بَعْدَ قِرَاءَةِ الْإِجَابَةِ النَّمُوذَجِيَّةِ.</p></div></aside></div>
+  </div>;
+}
